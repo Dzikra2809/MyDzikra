@@ -42,37 +42,31 @@ function createStrapTexture(_mood: MoodConfig): THREE.CanvasTexture {
   canvas.height = 1024;
   const ctx = canvas.getContext('2d')!;
 
-  // Warm burnt-orange woven fabric strap
-  ctx.fillStyle = '#E86A17';
+  // Retro TVA burnt-amber woven lanyard strap
+  ctx.fillStyle = '#C85A17';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   // Subtle woven fabric rib lines
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.08)';
+  ctx.fillStyle = 'rgba(30, 18, 10, 0.14)';
   for (let y = 0; y < canvas.height; y += 6) {
     ctx.fillRect(0, y, canvas.width, 2);
   }
 
-  // Cream starburst / sparkle motifs along the strap
-  const drawStarburst = (cx: number, cy: number, spikes: number, outerR: number, innerR: number) => {
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.beginPath();
-    for (let i = 0; i < spikes * 2; i++) {
-      const r = i % 2 === 0 ? outerR : innerR;
-      const a = (i * Math.PI) / spikes;
-      if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-      else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-    }
-    ctx.closePath();
-    ctx.fillStyle = '#FDF4D6';
-    ctx.fill();
-    ctx.restore();
-  };
+  // Dark espresso border stripes along strap edges
+  ctx.fillStyle = '#2A1F18';
+  ctx.fillRect(14, 0, 12, canvas.height);
+  ctx.fillRect(canvas.width - 26, 0, 12, canvas.height);
 
-  for (let y = 80; y < canvas.height; y += 220) {
-    drawStarburst(56, y, 8, 42, 16);
-    drawStarburst(200, y + 110, 8, 46, 18);
-  }
+  // Vertical TVA typography along strap
+  ctx.save();
+  ctx.translate(canvas.width / 2, canvas.height / 2);
+  ctx.rotate(Math.PI / 2);
+  ctx.fillStyle = '#F7EBD2';
+  ctx.font = '700 42px "JetBrains Mono", monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('TVA  ✦  DZIKRA SEPTA RAMADHAN  ✦  TVA', 0, 2);
+  ctx.restore();
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -86,7 +80,74 @@ function createStrapTexture(_mood: MoodConfig): THREE.CanvasTexture {
 function drawCardFront(
   canvas: HTMLCanvasElement,
   _mood: MoodConfig,
-  portraitImg: HTMLImageElement | null
+  portraitCutout: HTMLImageElement | null,
+  tvaFrontBase: HTMLImageElement | null
+) {
+  const W = 1024;
+  // Match exact 3D plane aspect ratio (CARD_W / CARD_H = 2.22 / 3.21) so zero vertical squish!
+  const H = 1480;
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d')!;
+
+  if (tvaFrontBase && tvaFrontBase.complete && tvaFrontBase.naturalWidth > 0) {
+    ctx.drawImage(tvaFrontBase, 0, 0, W, H);
+  } else {
+    ctx.fillStyle = '#252527';
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // Photo window coordinates on the TVA card
+  const imgX = W * 0.232;
+  const imgY = H * 0.470;
+  const imgW = W * 0.536;
+  const imgH = H * 0.408;
+
+  ctx.save();
+  roundRectPath(ctx, imgX, imgY, imgW, imgH, 12);
+  ctx.clip();
+
+  // 1. Warm olive-sepia blurred TVA office background (matching Loki's photo backdrop!)
+  const bgGrad = ctx.createLinearGradient(imgX, imgY, imgX, imgY + imgH);
+  bgGrad.addColorStop(0, '#786E50');
+  bgGrad.addColorStop(0.55, '#5D553D');
+  bgGrad.addColorStop(1, '#433D2B');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(imgX, imgY, imgW, imgH);
+
+  // Subtle vertical architectural light bands like Loki's TVA background
+  ctx.fillStyle = 'rgba(220, 205, 160, 0.10)';
+  ctx.fillRect(imgX + imgW * 0.12, imgY, imgW * 0.14, imgH);
+  ctx.fillRect(imgX + imgW * 0.72, imgY, imgW * 0.16, imgH);
+
+  // 2. Draw Dzikra's transparent cutout with 1:1 true proportions (no squish!)
+  if (portraitCutout && portraitCutout.complete && portraitCutout.naturalWidth > 0) {
+    const imgRatio = portraitCutout.naturalWidth / portraitCutout.naturalHeight;
+    const boxRatio = imgW / imgH;
+    let drawW = imgW;
+    let drawH = imgH;
+    let drawX = imgX;
+    let drawY = imgY;
+    if (imgRatio > boxRatio) {
+      drawW = imgH * imgRatio;
+      drawX = imgX - (drawW - imgW) / 2;
+    } else {
+      drawH = imgW / imgRatio;
+      drawY = imgY - (drawH - imgH) * 0.12;
+    }
+    ctx.drawImage(portraitCutout, drawX, drawY, drawW, drawH);
+
+    // Subtle warm TVA film color grade over portrait
+    ctx.fillStyle = 'rgba(185, 150, 85, 0.14)';
+    ctx.fillRect(imgX, imgY, imgW, imgH);
+  }
+  ctx.restore();
+}
+
+function drawCardBack(
+  canvas: HTMLCanvasElement,
+  _mood: MoodConfig,
+  tvaBackBase: HTMLImageElement | null
 ) {
   const W = 1024;
   const H = 1480;
@@ -94,320 +155,65 @@ function drawCardFront(
   canvas.height = H;
   const ctx = canvas.getContext('2d')!;
 
-  // 1. Warm Cream / Ivory Paper Base (#FDF8E7)
-  const bgGrad = ctx.createLinearGradient(0, 0, W, H);
-  bgGrad.addColorStop(0, '#FEFBEB');
-  bgGrad.addColorStop(0.5, '#FBF5DF');
-  bgGrad.addColorStop(1, '#F6EED2');
-  ctx.fillStyle = bgGrad;
-  ctx.fillRect(0, 0, W, H);
-
-  // Subtle organic paper crease / fold lines
-  ctx.save();
-  ctx.strokeStyle = 'rgba(180, 165, 130, 0.14)';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(0, H * 0.34);
-  ctx.lineTo(W, H * 0.29);
-  ctx.moveTo(W * 0.56, 0);
-  ctx.lineTo(W * 0.52, H);
-  ctx.moveTo(0, H * 0.72);
-  ctx.lineTo(W, H * 0.77);
-  ctx.stroke();
-  ctx.restore();
-
-  // 2. Top Cutout Zine Typography ("your new" / "designer" / "favorite")
-  // Top black tilted box: "your new"
-  ctx.save();
-  ctx.translate(W / 2, 238);
-  ctx.rotate(-0.025);
-  ctx.fillStyle = '#18181B';
-  ctx.fillRect(-248, -42, 496, 84);
-  ctx.fillStyle = '#FEFBEB';
-  ctx.font = '800 58px Georgia, "Times New Roman", serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('your new', 0, 2);
-  ctx.restore();
-
-  // Middle bold outlined slab-serif: "designer"
-  ctx.save();
-  ctx.translate(W / 2, 355);
-  ctx.font = '900 150px Georgia, "Times New Roman", serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.lineWidth = 18;
-  ctx.strokeStyle = '#FFFFFF';
-  ctx.strokeText('designer', 0, 0);
-  ctx.fillStyle = '#18181B';
-  ctx.fillText('designer', 0, 0);
-  ctx.restore();
-
-  // Bottom black tilted box: "favorite"
-  ctx.save();
-  ctx.translate(W / 2, 472);
-  ctx.rotate(0.02);
-  ctx.fillStyle = '#18181B';
-  ctx.fillRect(-235, -42, 470, 84);
-  ctx.fillStyle = '#FEFBEB';
-  ctx.font = '800 58px Georgia, "Times New Roman", serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('favorite', 0, 2);
-  ctx.restore();
-
-  // 3. Center Rounded Square Portrait of Dzikra
-  const pw = 540;
-  const ph = 540;
-  const px = (W - pw) / 2;
-  const py = 575;
-
-  ctx.save();
-  roundRectPath(ctx, px, py, pw, ph, 34);
-  ctx.clip();
-
-  if (portraitImg && portraitImg.complete && portraitImg.naturalWidth > 0) {
-    const imgRatio = portraitImg.naturalWidth / portraitImg.naturalHeight;
-    const boxRatio = pw / ph;
-    let drawW = pw;
-    let drawH = ph;
-    let drawX = px;
-    let drawY = py;
-    if (imgRatio > boxRatio) {
-      drawW = ph * imgRatio;
-      drawX = px - (drawW - pw) / 2;
-    } else {
-      drawH = pw / imgRatio;
-      drawY = py - (drawH - ph) * 0.22;
-    }
-    ctx.drawImage(portraitImg, drawX, drawY, drawW, drawH);
+  if (tvaBackBase && tvaBackBase.complete && tvaBackBase.naturalWidth > 0) {
+    ctx.drawImage(tvaBackBase, 0, 0, W, H);
   } else {
-    ctx.fillStyle = '#E5E7EB';
-    ctx.fillRect(px, py, pw, ph);
+    ctx.fillStyle = '#222224';
+    ctx.fillRect(0, 0, W, H);
   }
-  ctx.restore();
-
-  // Subtle paper border around portrait
-  roundRectPath(ctx, px, py, pw, ph, 34);
-  ctx.strokeStyle = 'rgba(24, 24, 27, 0.12)';
-  ctx.lineWidth = 3;
-  ctx.stroke();
-
-  // 4. Yellow Highlighter Strip + Name ("Dzikra S. Ramadhan")
-  ctx.save();
-  ctx.translate(W / 2, 1192);
-  ctx.rotate(-0.008);
-  ctx.fillStyle = '#FDE047';
-  ctx.fillRect(-285, -24, 570, 48);
-  ctx.fillStyle = '#18181B';
-  ctx.font = '800 44px "Plus Jakarta Sans", sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('Dzikra S. Ramadhan', 0, 2);
-  ctx.restore();
-
-  // 5. Subtitle Role
-  ctx.fillStyle = '#52525B';
-  ctx.font = '600 30px "Plus Jakarta Sans", sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('Creative Developer & Designer', W / 2, 1258);
-
-  // 6. Centered Crisp Barcode at Bottom
-  const bars = [4, 2, 7, 3, 2, 5, 2, 4, 6, 2, 4, 2, 6, 3, 2, 5, 6, 2, 4, 2, 5, 3, 4];
-  const totalBarW = bars.reduce((acc, b, idx) => acc + b + (idx % 2 === 0 ? 6 : 4), 0);
-  let bx = (W - totalBarW) / 2;
-  const by = 1324;
-  const bh = 74;
-  ctx.fillStyle = '#27272A';
-  for (let i = 0; i < bars.length; i++) {
-    const bw = bars[i]!;
-    ctx.fillRect(bx, by, bw, bh);
-    bx += bw + (i % 2 === 0 ? 6 : 4);
-  }
-
-  // Subtle outer card edge highlight
-  roundRectPath(ctx, 10, 10, W - 20, H - 20, 64);
-  ctx.strokeStyle = 'rgba(24, 24, 27, 0.08)';
-  ctx.lineWidth = 3;
-  ctx.stroke();
-}
-
-function drawCardBack(canvas: HTMLCanvasElement, _mood: MoodConfig) {
-  const W = 1024;
-  const H = 1480;
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext('2d')!;
-
-  // 1. Matching Warm Cream / Ivory Paper Base
-  const bgGrad = ctx.createLinearGradient(0, 0, W, H);
-  bgGrad.addColorStop(0, '#FEFBEB');
-  bgGrad.addColorStop(0.5, '#FBF5DF');
-  bgGrad.addColorStop(1, '#F6EED2');
-  ctx.fillStyle = bgGrad;
-  ctx.fillRect(0, 0, W, H);
-
-  // Subtle paper fold lines
-  ctx.save();
-  ctx.strokeStyle = 'rgba(180, 165, 130, 0.14)';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(0, H * 0.28);
-  ctx.lineTo(W, H * 0.32);
-  ctx.moveTo(W * 0.48, 0);
-  ctx.lineTo(W * 0.52, H);
-  ctx.stroke();
-  ctx.restore();
-
-  // 2. Burnt-Orange Security / Pass Strip (matches lanyard strap!)
-  ctx.fillStyle = '#E86A17';
-  ctx.fillRect(0, 175, W, 74);
-
-  ctx.fillStyle = '#FEFBEB';
-  ctx.font = '700 25px "JetBrains Mono", monospace';
-  ctx.textAlign = 'center';
-  ctx.fillText('CREATOR PASS  •  VERIFIED EDITION 2026', W / 2, 221);
-
-  // 3. Holder Identity
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#E86A17';
-  ctx.font = '700 24px "JetBrains Mono", monospace';
-  ctx.fillText('// PASS HOLDER', 84, 345);
-
-  ctx.fillStyle = '#18181B';
-  ctx.font = '800 58px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('Dzikra Septa', 84, 428);
-  ctx.fillText('Ramadhan', 84, 498);
-
-  ctx.fillStyle = '#52525B';
-  ctx.font = '500 28px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('Product Designer & Creative Developer', 84, 560);
-  ctx.fillText('Jakarta, Indonesia · Working Globally', 84, 604);
-
-  // 4. Yellow Highlighter Section Header ("// CORE CAPABILITIES")
-  ctx.save();
-  ctx.translate(84, 695);
-  ctx.fillStyle = '#FDE047';
-  ctx.fillRect(0, -20, 340, 42);
-  ctx.fillStyle = '#18181B';
-  ctx.font = '700 23px "JetBrains Mono", monospace';
-  ctx.fillText('// CORE CAPABILITIES', 12, 9);
-  ctx.restore();
-
-  const chips = [
-    ['REACT / NEXT.JS', 'TYPESCRIPT'],
-    ['THREE.JS / WEBGL', 'FRAMER / FIGMA'],
-    ['DESIGN SYSTEMS', 'NODE / SQL'],
-  ];
-  chips.forEach((row, rIdx) => {
-    row.forEach((label, cIdx) => {
-      const cx = 84 + cIdx * 438;
-      const cy = 748 + rIdx * 86;
-      roundRectPath(ctx, cx, cy, 416, 66, 16);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(24, 24, 27, 0.14)';
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
-
-      ctx.fillStyle = '#18181B';
-      ctx.font = '600 23px "JetBrains Mono", monospace';
-      ctx.fillText(label, cx + 26, cy + 41);
-    });
-  });
-
-  // 5. Crisp Dark-Ink QR Matrix Box on Bottom Left
-  const qx = 84;
-  const qy = 1075;
-  const qs = 230;
-  roundRectPath(ctx, qx, qy, qs, qs, 24);
-  ctx.fillStyle = '#18181B';
-  ctx.fill();
-
-  ctx.fillStyle = '#FEFBEB';
-  const cells = 9;
-  const cellS = (qs - 44) / cells;
-  for (let r = 0; r < cells; r++) {
-    for (let c = 0; c < cells; c++) {
-      const corner = (r < 3 && c < 3) || (r < 3 && c >= cells - 3) || (r >= cells - 3 && c < 3);
-      const hash = (r * 17 + c * 31 + r * c) % 5;
-      if (corner || hash === 0 || hash === 2) {
-        ctx.fillRect(qx + 22 + c * cellS, qy + 22 + r * cellS, cellS - 2, cellS - 2);
-      }
-    }
-  }
-
-  // 6. Serial No & Signature on Bottom Right
-  ctx.fillStyle = '#71717A';
-  ctx.font = '600 22px "JetBrains Mono", monospace';
-  ctx.fillText('PASS SERIAL NO.', 356, 1125);
-  ctx.fillStyle = '#18181B';
-  ctx.font = '700 32px "JetBrains Mono", monospace';
-  ctx.fillText('DSR-ID-2026-001', 356, 1170);
-
-  ctx.fillStyle = '#E86A17';
-  ctx.font = 'italic 64px Georgia, "Times New Roman", serif';
-  ctx.fillText('Dzikra S. Ramadhan', 356, 1266);
-
-  ctx.fillStyle = '#71717A';
-  ctx.font = '500 21px "JetBrains Mono", monospace';
-  ctx.textAlign = 'center';
-  ctx.fillText('TAP FLIP BUTTON OR DOUBLE-CLICK', W / 2, 1405);
-
-  roundRectPath(ctx, 10, 10, W - 20, H - 20, 64);
-  ctx.strokeStyle = 'rgba(24, 24, 27, 0.08)';
-  ctx.lineWidth = 3;
-  ctx.stroke();
 }
 
 /* -------------------------------------------------------------------------- */
-/* Extruded Rounded Card Geometry with Real Punched Lanyard Slot Hole         */
+/* Extruded Chamfered Badge Geometry (TVA Silhouette + Punched Lanyard Slot)  */
 /* -------------------------------------------------------------------------- */
-function createCardGeometry(width: number, height: number, radius: number, depth: number) {
+function buildTvaBadgeShape(width: number, height: number): THREE.Shape {
   const shape = new THREE.Shape();
-  const x = -width / 2;
-  const y = -height / 2;
+  const hw = width / 2;
+  const hh = height / 2;
+  const r = 0.09;
 
-  shape.moveTo(x + radius, y);
-  shape.lineTo(x + width - radius, y);
-  shape.quadraticCurveTo(x + width, y, x + width, y + radius);
-  shape.lineTo(x + width, y + height - rFix(radius));
-  shape.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
-  shape.lineTo(x + radius, y + height);
-  shape.quadraticCurveTo(x, y + height, x, y + height - radius);
-  shape.lineTo(x, y + radius);
-  shape.quadraticCurveTo(x, y, x + radius, y);
+  shape.moveTo(-hw + r, -hh);
+  shape.lineTo(hw - r, -hh);
+  shape.quadraticCurveTo(hw, -hh, hw, -hh + r);
+  shape.lineTo(hw, hh - r);
+  shape.quadraticCurveTo(hw, hh, hw - r, hh);
+  shape.lineTo(-hw + r, hh);
+  shape.quadraticCurveTo(-hw, hh, -hw, hh - r);
+  shape.lineTo(-hw, -hh + r);
+  shape.quadraticCurveTo(-hw, -hh, -hw + r, -hh);
 
+  // Punched oval lanyard slot hole near top center
   const hole = new THREE.Path();
-  const hw = 0.28;
-  const hh = 0.068;
-  const hr = hh / 2;
-  const hx = -hw / 2;
-  const hy = height / 2 - 0.145;
+  const slotW = 0.28;
+  const slotH = 0.068;
+  const slotR = slotH / 2;
+  const hx = -slotW / 2;
+  const hy = hh - 0.145;
 
-  hole.moveTo(hx + hr, hy);
-  hole.lineTo(hx + hw - hr, hy);
-  hole.quadraticCurveTo(hx + hw, hy, hx + hw, hy + hr);
-  hole.quadraticCurveTo(hx + hw, hy + hh, hx + hw - hr, hy + hh);
-  hole.lineTo(hx + hr, hy + hh);
-  hole.quadraticCurveTo(hx, hy + hh, hx, hy + hr);
-  hole.quadraticCurveTo(hx, hy, hx + hr, hy);
+  hole.moveTo(hx + slotR, hy);
+  hole.lineTo(hx + slotW - slotR, hy);
+  hole.quadraticCurveTo(hx + slotW, hy, hx + slotW, hy + slotR);
+  hole.quadraticCurveTo(hx + slotW, hy + slotH, hx + slotW - slotR, hy + slotH);
+  hole.lineTo(hx + slotR, hy + slotH);
+  hole.quadraticCurveTo(hx, hy + slotH, hx, hy + slotR);
+  hole.quadraticCurveTo(hx, hy, hx + slotR, hy);
   shape.holes.push(hole);
 
+  return shape;
+}
+
+function createCardGeometry(width: number, height: number, _radius: number, depth: number) {
+  const shape = buildTvaBadgeShape(width, height);
   const geo = new THREE.ExtrudeGeometry(shape, {
     depth,
     bevelEnabled: true,
     bevelSegments: 3,
     steps: 1,
-    bevelSize: 0.014,
-    bevelThickness: 0.014,
+    bevelSize: 0.016,
+    bevelThickness: 0.016,
   });
   geo.center();
   return geo;
-}
-
-function rFix(r: number) {
-  return r;
 }
 
 function updateRibbonMesh(
@@ -516,31 +322,43 @@ function LanyardPhysicsScene({
   const restLen = isMobile ? 1.75 : 2.75;
 
   const [portraitImg, setPortraitImg] = useState<HTMLImageElement | null>(null);
+  const [tvaFrontBase, setTvaFrontBase] = useState<HTMLImageElement | null>(null);
+  const [tvaBackBase, setTvaBackBase] = useState<HTMLImageElement | null>(null);
   const [hovered, setHovered] = useState(false);
 
   useEffect(() => {
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => setPortraitImg(img);
-    img.src = 'assets/dzikra-card-portrait.png';
+    img.src = 'assets/dzikra-tva-portrait.jpg';
+
+    const fImg = new Image();
+    fImg.crossOrigin = 'anonymous';
+    fImg.onload = () => setTvaFrontBase(fImg);
+    fImg.src = 'assets/tva-front-base.jpg';
+
+    const bImg = new Image();
+    bImg.crossOrigin = 'anonymous';
+    bImg.onload = () => setTvaBackBase(bImg);
+    bImg.src = 'assets/tva-back-base.jpg';
   }, []);
 
   const { frontTex, backTex, strapTex } = useMemo(() => {
     const fCanvas = document.createElement('canvas');
-    drawCardFront(fCanvas, mood, portraitImg);
+    drawCardFront(fCanvas, mood, portraitImg, tvaFrontBase);
     const fTex = new THREE.CanvasTexture(fCanvas);
     fTex.colorSpace = THREE.SRGBColorSpace;
     fTex.anisotropy = 16;
 
     const bCanvas = document.createElement('canvas');
-    drawCardBack(bCanvas, mood);
+    drawCardBack(bCanvas, mood, tvaBackBase);
     const bTex = new THREE.CanvasTexture(bCanvas);
     bTex.colorSpace = THREE.SRGBColorSpace;
     bTex.anisotropy = 16;
 
     const sTex = createStrapTexture(mood);
     return { frontTex: fTex, backTex: bTex, strapTex: sTex };
-  }, [mood, portraitImg]);
+  }, [mood, portraitImg, tvaFrontBase, tvaBackBase]);
 
   useEffect(() => {
     return () => {
@@ -550,39 +368,11 @@ function LanyardPhysicsScene({
     };
   }, [frontTex, backTex, strapTex]);
 
-  const cardBodyGeo = useMemo(() => createCardGeometry(CARD_W, CARD_H, 0.14, 0.036), []);
+  const cardBodyGeo = useMemo(() => createCardGeometry(CARD_W, CARD_H, 0.08, 0.045), []);
   const facePlaneGeo = useMemo(() => {
-    const shape = new THREE.Shape();
     const w = CARD_W - 0.01;
     const h = CARD_H - 0.01;
-    const r = 0.135;
-    const x = -w / 2;
-    const y = -h / 2;
-    shape.moveTo(x + r, y);
-    shape.lineTo(x + w - r, y);
-    shape.quadraticCurveTo(x + w, y, x + w, y + r);
-    shape.lineTo(x + w, y + h - r);
-    shape.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-    shape.lineTo(x + r, y + h);
-    shape.quadraticCurveTo(x, y + h, x, y + h - r);
-    shape.lineTo(x, y + r);
-    shape.quadraticCurveTo(x, y, x + r, y);
-
-    const hole = new THREE.Path();
-    const hw = 0.285;
-    const hh = 0.07;
-    const hr = hh / 2;
-    const hx = -hw / 2;
-    const hy = h / 2 - 0.145;
-    hole.moveTo(hx + hr, hy);
-    hole.lineTo(hx + hw - hr, hy);
-    hole.quadraticCurveTo(hx + hw, hy, hx + hw, hy + hr);
-    hole.quadraticCurveTo(hx + hw, hy + hh, hx + hw - hr, hy + hh);
-    hole.lineTo(hx + hr, hy + hh);
-    hole.quadraticCurveTo(hx, hy + hh, hx, hy + hr);
-    hole.quadraticCurveTo(hx, hy, hx + hr, hy);
-    shape.holes.push(hole);
-
+    const shape = buildTvaBadgeShape(w, h);
     const sGeo = new THREE.ShapeGeometry(shape, 24);
     const pos = sGeo.attributes.position as THREE.BufferAttribute;
     const uv = sGeo.attributes.uv as THREE.BufferAttribute;
@@ -931,25 +721,27 @@ function LanyardPhysicsScene({
         >
           <mesh geometry={cardBodyGeo}>
             <meshPhysicalMaterial
-              color="#F5EED8"
-              roughness={0.35}
-              metalness={0.08}
-              clearcoat={0.6}
-              clearcoatRoughness={0.25}
+              color="#252527"
+              roughness={0.42}
+              metalness={0.12}
+              clearcoat={0.35}
+              clearcoatRoughness={0.35}
             />
           </mesh>
 
-          <mesh geometry={facePlaneGeo} position={[0, 0, 0.034]}>
+          {/* Front Printed Acrylic Face */}
+          <mesh geometry={facePlaneGeo} position={[0, 0, 0.042]}>
             <meshPhysicalMaterial
               map={frontTex}
-              roughness={0.24}
+              roughness={0.28}
               metalness={0.08}
-              clearcoat={0.95}
-              clearcoatRoughness={0.14}
+              clearcoat={0.75}
+              clearcoatRoughness={0.18}
             />
           </mesh>
 
-          <mesh geometry={facePlaneGeo} position={[0, 0, 0.0355]}>
+          {/* Subtle Holographic Glare Overlay on Front */}
+          <mesh geometry={facePlaneGeo} position={[0, 0, 0.0435]}>
             <meshBasicMaterial
               ref={sheenMatRef}
               color={mood.accent}
@@ -960,13 +752,14 @@ function LanyardPhysicsScene({
             />
           </mesh>
 
-          <mesh geometry={facePlaneGeo} position={[0, 0, -0.034]} rotation={[0, Math.PI, 0]}>
+          {/* Back Printed Credentials Face */}
+          <mesh geometry={facePlaneGeo} position={[0, 0, -0.042]} rotation={[0, Math.PI, 0]}>
             <meshPhysicalMaterial
               map={backTex}
-              roughness={0.26}
+              roughness={0.28}
               metalness={0.08}
-              clearcoat={0.9}
-              clearcoatRoughness={0.16}
+              clearcoat={0.75}
+              clearcoatRoughness={0.18}
             />
           </mesh>
         </group>
