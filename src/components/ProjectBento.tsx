@@ -34,8 +34,8 @@ export const PROJECTS: ProjectItem[] = [
       { label: 'Task Completion', value: '+42%' },
       { label: 'Visual Clarity', value: '98/100' },
     ],
-    liveUrl: 'https://www.figma.com/design/5Tfr8n1aZnDUuKTWuW72f6/redesign-telkomsel?m=auto&t=sLpNf2SbZJlpp8uj-6',
-    liveLabel: 'View Figma Design',
+    liveUrl: 'https://framer.com/projects/Favorite-Month--IYjbwKOUEqugrYq7oNQQ',
+    liveLabel: 'View Framer Project',
   },
   {
     id: 'monoflow-music',
